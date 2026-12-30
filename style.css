@@ -1,0 +1,304 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #192e37;
+  background: #f3f5f5;
+  font:
+    14px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+header,
+.row,
+nav,
+.spread {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.spread,
+header {
+  justify-content: space-between;
+}
+header {
+  background: #102e35;
+  color: white;
+  padding: 15px 4vw;
+}
+strong.logo {
+  font: bold 24px Georgia;
+  letter-spacing: -1px;
+}
+header small {
+  color: #b4d4cf;
+}
+header select {
+  color: white;
+  background: #24464d;
+  border-color: #46616a;
+}
+main {
+  max-width: 1450px;
+  margin: auto;
+  padding: 26px 4vw;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0 0 9px;
+}
+h1 {
+  font: 32px Georgia;
+  letter-spacing: -0.9px;
+}
+h2 {
+  font-size: 21px;
+  letter-spacing: -0.5px;
+}
+h3 {
+  font-size: 15px;
+}
+small,
+.muted {
+  color: #536b73;
+  font-size: 12px;
+}
+button,
+select,
+input,
+textarea {
+  border: 1px solid #cedada;
+  border-radius: 7px;
+  font: inherit;
+  background: white;
+  color: inherit;
+  padding: 9px 12px;
+}
+button {
+  cursor: pointer;
+  font-weight: 550;
+  font-size: 13px;
+}
+button:hover:not(:disabled) {
+  border-color: #108274;
+  background: #edf8f5;
+  color: #075950;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.primary {
+  background: #086859;
+  color: white;
+  border-color: #086859;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(275px, 29%) 1fr;
+  gap: 20px;
+  margin-top: 20px;
+  align-items: start;
+}
+article,
+aside,
+section {
+  background: white;
+  border: 1px solid #dce5e5;
+  border-radius: 13px;
+  overflow: hidden;
+}
+aside {
+  padding: 14px 0;
+}
+aside > div {
+  padding: 0 14px 12px;
+}
+aside input,
+textarea,
+dialog input {
+  width: 100%;
+}
+aside button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid #e7eded;
+  padding: 15px 16px;
+}
+aside button.active {
+  background: #e6f4f0;
+  box-shadow: inset 4px 0 #087866;
+}
+aside b {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+article {
+  padding: 24px;
+}
+nav {
+  gap: 18px;
+  border-bottom: 1px solid #dae3e3;
+  margin: 12px 0 20px;
+}
+nav button {
+  border: 0;
+  padding: 10px 0;
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+  color: #63767d;
+}
+nav .active {
+  color: #006655;
+  border-color: #006655;
+}
+.tag {
+  border-radius: 5px;
+  padding: 4px 8px;
+  background: #e2f3eb;
+  color: #126149;
+  font-size: 12px;
+  font-weight: 600;
+}
+.Hold,
+.Decline {
+  background: #fff0da;
+  color: #904914;
+}
+.Refer {
+  background: #eeeafe;
+  color: #59449b;
+}
+.Done {
+  background: #e9eff3;
+  color: #435763;
+}
+.banner {
+  background: #e9f6f1;
+  padding: 17px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+.banner.Hold,
+.banner.Decline {
+  background: #fff5e7;
+}
+.banner.Refer {
+  background: #f4f1ff;
+}
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 17px;
+}
+.stats section {
+  padding: 14px;
+}
+.stats b {
+  display: block;
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 1.3px;
+  font-weight: 650;
+  font-size: 11px;
+  color: #577078;
+  margin-bottom: 6px;
+}
+details {
+  border-bottom: 1px solid #e2e9e9;
+  padding: 12px 0;
+}
+summary {
+  cursor: pointer;
+}
+pre,
+blockquote {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f4f7f7;
+  padding: 13px;
+  margin: 8px 0;
+  font:
+    13px/1.6 ui-monospace,
+    monospace;
+}
+footer {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #dce5e5;
+}
+dialog {
+  border: none;
+  border-radius: 14px;
+  padding: 26px;
+  width: min(620px, 94vw);
+  color: inherit;
+}
+dialog::backdrop {
+  background: #0c273663;
+}
+label {
+  display: block;
+  margin: 10px 0;
+  font-weight: 600;
+}
+textarea {
+  display: block;
+  min-height: 94px;
+  font:
+    13px/1.5 ui-monospace,
+    monospace;
+}
+ul {
+  padding-left: 20px;
+  margin: 6px 0;
+}
+li {
+  margin: 5px 0;
+}
+button:focus-visible {
+  outline: 3px solid #e39b41;
+}
+#note {
+  max-width: 480px;
+}
+@media (max-width: 850px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  aside {
+    max-height: 235px;
+    overflow: auto;
+  }
+  article {
+    padding: 15px;
+  }
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .stats b {
+    font-size: 16px;
+  }
+  nav {
+    gap: 10px;
+  }
+  main {
+    padding: 16px;
+  }
+  header {
+    gap: 9px;
+  }
+}

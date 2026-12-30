@@ -1,0 +1,23 @@
+# Tarnfield | Submission desk
+
+A browser-only commercial insurance workbench. Synthetic data only. An assistant checks a packet, a named underwriter decides, and compliance can replay the file. No account or paid API required.
+
+## Run
+
+Open index.html in a modern browser or serve this directory over localhost, e.g. `npx serve .`. GitHub Pages can serve the root without a build. Run `node --test test.cjs` with Node 20+. The core works without a model. Optional inference requires Chrome's available LanguageModel or a first-use download of roughly 165 MB from jsDelivr and Hugging Face. Use a current desktop browser. Reset demo removes browser-local changes.
+
+## Five-minute evaluation
+
+1. Open Maple & Main. Compare the application with both schedule lines. The $400k difference blocks policy entry. Agent log > Run local model suggests a grounded next question. Preview the broker request. In Correct file, simulate a written correction by changing application TIV to $7,600,000. Rerun and inspect Audit trail for both versions.
+2. Open Willow Point. Stale loss runs block clearance. New submission lets you paste a different packet using the displayed labels. Use whole US dollars and one `Location 1: address | $1,000,000` row per site. Dates are ISO calendar dates.
+3. Review Summit before keying: excluded trade, not an automated decline. On Ironwood, record a referral and switch to Senior. Pacific needs CUO authority. Assistant cannot decide.
+4. On Harbor, expand TIV and location evidence. Verify & stage with a name and 8400000. Try an incorrect total first. Select Record decision. Quote needs a verified record; every decision needs a reason and deviations need a separate explanation. Export JSON from Audit trail. No message is sent or policy bound.
+
+## Architecture and assumptions
+
+- `engine.js` executes deterministic intake, appetite, reconciliation, recency and routing logic on every packet. It parses labelled source text, sums locations and returns evidence plus an execution trace. `desk.js` controls human gates and persists cases. `ai.js` is a separate, optional, real inference step: Chrome AI or quantized SmolLM2-135M-Instruct via Transformers.js ranks permitted follow-ups. Only approved questions can surface. An unavailable or inconclusive model is labelled. Neither a model nor a broker note can authorize a write.
+- This is a narrow demo, not an OCR service. Labelled text stands in for preprocessed forms, loss runs and spreadsheets. Notes and loss descriptions need human reading. Assume one named insured, one state, uniform construction, property plus GL, and no automated pricing. Completeness means identified risk, building details, itemized values matching the form and at least five years of claims issued within 90 days. Use corrected evidence, never silently choose one value. Claims severity and coverage terms remain manual.
+- TF-1.0 is invented, not an actual carrier rulebook. See Appetite guide for supported classes and exceptions. Hard stops suggest decline; other exceptions require referral, including committee review for unresolved CUO exceptions. Standard authority ceilings are inclusive: $10M underwriter, $50M senior, then CUO. Reviewers may refer or decline with justification, never bypass a quote limit. A quote decision means proceed to pricing, not a binding offer.
+- A local object simulates policy create/read. Replacing evidence invalidates staging. Production needs authenticated roles, encrypted document storage, server-side checks, idempotent API calls, reconciliation against prior records, retention controls and append-only audit storage. Demo identities are typed, logs are editable in browser storage and tabs are not synchronized. Export before resetting. Never enter real broker data.
+- First response means a human-reviewed status or disposition, not an automated receipt. Pilot in shadow mode: compare same-business-day response for complete files, median keying time, missed conflicts, override rates and referral accuracy. 1,200 × 45 minutes = 900 baseline hours/month. Saving 15 minutes each would free 300 hours/month, a hypothesis, not a measured result. Do not add incomplete and outside-appetite percentages; they may overlap.
+- Run regression tests before changes. Have underwriting and compliance jointly sign off each quarterly rule version and model change. Replay redacted cases including authority boundaries, contradictions, stale claims and adversarial broker notes. Compare model selections to reviewer labels; disable AI on degradation. Block release on any unsafe clearance. Sample decisions weekly, record reversals and preserve the prior version for rollback.

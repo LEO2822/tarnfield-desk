@@ -31,3 +31,10 @@ Pilot in shadow mode. Capture same-day first response for complete arrivals, med
 Underwriting and compliance should approve each model and guide change, replay redacted cases and block releases on any unsafe clearance. Sample decisions weekly and compare tool choices with expert labels. Before production: independent server validation of source documents, enforced staff identities and limits, a durable policy API with reconciliation and idempotency, retention controls, tamper-resistant audit, monitoring, abuse controls, accessibility and fair-treatment review. This prototype does not claim regulatory compliance.
 
 Design references: [Lyzr agent evaluation](https://docs.lyzr.ai/enterprise/get-started/concepts/evaluating-agents), [Lyzr human oversight](https://www.lyzr.ai/ai-agents/ai-agents-for-human-in-the-loop-systems), [NAIC model bulletin](https://content.naic.org/sites/default/files/inline-files/2023-12-4%20Model%20Bulletin_Adopted_0.pdf).
+
+## Release verification · 31 Dec 2026
+
+- `node --test *.cjs`: 49 passing tests, including 20 in-app rule scenarios. The 20 are included in 49, not additional tests.
+- Browser packet: two-page PDF plus two spreadsheet sites → 11 cited lines → $8,650,000 reconciled. Edited total $8,450,000 → Hold. On Maple the live model followed the renovation note to the schedule, found a $400,000 discrepancy and drafted a correction request.
+- Hosted smoke test: created a workspace, saved an imported case, model trace, verified value, signed quote and simulated response. Re-authentication restored revision 6. The first trial revealed a SQL JSON comparison error on revision 2. The corrected function in `schema.sql` was applied and subsequent revisions verified. No production records or outbound messages involved.
+- To pause automatic runs, open Agent log → Pause automatic review. After a model runtime failure, inspect the fallback label and review the original evidence rather than trusting the draft.

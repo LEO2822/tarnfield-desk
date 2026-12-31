@@ -187,7 +187,10 @@ function render() {
       "<h3>Processing trace · TF-1.0</h3>" +
       list(r.trace) +
       "<hr><h3>Three-agent review</h3><p id=note></p>" +
-      button("Run AI team", "second(this)", "primary") +
+      button("Run AI team", "askAI()", "primary") +
+      (localStorage.getItem("tf-ai")
+        ? " " + button("Pause automatic review", "pauseAI()")
+        : "") +
       "<div id=answer></div>";
     Agents.status().then((x) => {
       if ($("note")) $("note").textContent = x;
@@ -663,6 +666,10 @@ function askAI() {
     if ($("aiInfo")) $("aiInfo").textContent = t;
   });
 }
+function pauseAI() {
+  localStorage.removeItem("tf-ai");
+  render();
+}
 function enableAI() {
   localStorage.setItem("tf-ai", "yes");
   closeBox();
@@ -694,7 +701,7 @@ async function second(b) {
     record(c, "Coordinated AI review", { ai, docs }, ai.model);
     save();
   } catch (e) {
-    report("Model unavailable: " + e.message);
+    report("Review unavailable: " + e.message);
     return;
   } finally {
     inFlight.delete(c);

@@ -10,7 +10,7 @@ alter table public.desk_history enable row level security;
 revoke all on public.desk_history from public,anon,authenticated;
 grant select on public.desk_history to authenticated;
 create policy read_own_history on public.desk_history for select to authenticated using ((select auth.uid())=owner);
-create function public.save_desk(expected integer, packet jsonb) returns integer
+create or replace function public.save_desk(expected integer, packet jsonb) returns integer
 language plpgsql security definer set search_path='' as $$
 declare who uuid:=auth.uid(); previous jsonb; n integer; f jsonb; oldfile jsonb; e jsonb;
 begin
@@ -21,7 +21,7 @@ begin
  if jsonb_array_length(packet) <> (select count(distinct x->>'id') from jsonb_array_elements(packet)x) then raise exception 'Duplicate files'; end if;
  for oldfile in select * from jsonb_array_elements(previous) loop
    select x into f from jsonb_array_elements(packet)x where x->>'id'=oldfile->>'id';
-   if f is null or not (f->'log' @> oldfile->'log') or (oldfile->>'final' is not null and (f->>'final' is distinct from oldfile->>'final' or f->'docs' is distinct from oldfile->'docs')) then raise exception 'Audit history must be preserved'; end if;
+   if f is null or not ((f->'log') @> (oldfile->'log')) or (oldfile->>'final' is not null and (f->>'final' is distinct from oldfile->>'final' or f->'docs' is distinct from oldfile->'docs')) then raise exception 'Audit history must be preserved'; end if;
  end loop;
  for f in select * from jsonb_array_elements(packet) loop
   if (f->>'id') !~ '^TF-[0-9]+$' or jsonb_typeof(f->'log') is distinct from 'array' or jsonb_typeof(f->'docs') is distinct from 'object' then raise exception 'Invalid file'; end if;

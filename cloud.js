@@ -34,6 +34,9 @@ const Cloud = (() => {
     pending = pending
       .then(async () => {
         if (blocked) return;
+        const session = await client.auth.getSession();
+        if (session.data.session?.user.id !== user.id)
+          throw Error("Account changed. Reload the workspace.");
         const { data, error } = await client.rpc("save_desk", {
           expected: revision,
           packet,
@@ -80,6 +83,8 @@ const Cloud = (() => {
   async function start() {
     if (!localStorage.getItem("tf-auth-v2")) return;
     try {
+      document.querySelector("main").inert = true;
+      document.querySelector("header").inert = true;
       set("Connecting…");
       await init();
       let { data } = await client.auth.getSession();
@@ -87,6 +92,9 @@ const Cloud = (() => {
       else set("Local demo");
     } catch {
       set("Local demo · offline");
+    } finally {
+      document.querySelector("main").inert = false;
+      document.querySelector("header").inert = false;
     }
   }
   function open() {

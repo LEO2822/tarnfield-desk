@@ -211,6 +211,17 @@
         block("Confirm the two-letter US state code.");
       for (const line of read("note")) {
         cite("Broker note", line.trim(), "note", line);
+        for (const m of line.matchAll(
+          /\b(?:tiv|total insured value|total insurance value)\s*(?:is|of|to|=|:)?\s*(?:usd\s*)?\$?\s*([\d,]+(?:\.\d+)?)\s*(million|thousand|m|k)?\b/gi,
+        )) {
+          const unit = (m[2] || "").toLowerCase();
+          const amount = unit
+            ? Number(m[1].replaceAll(",", "")) *
+              (unit.startsWith("m") ? 1000000 : 1000)
+            : tools.money(m[1]);
+          if (!amount || amount !== r.tiv)
+            block("Confirm the broker note TIV against the application.");
+        }
         const match = line.match(/^\s*(?:tiv|total insured value):\s*(.*)$/i);
         if (match && (!r.tiv || tools.money(match[1]) !== r.tiv))
           block("Confirm the broker note TIV against the application.");
@@ -319,6 +330,16 @@
             "claims",
             line,
           );
+      const losses = read("claims").filter((line) => /^\s*losses:/i.test(line));
+      if (
+        !losses.length ||
+        losses.some((line) =>
+          /^\s*losses:\s*(?:unknown|not provided|pending|tbd|n\/a|[-?]+)?[. ]*$/i.test(
+            line,
+          ),
+        )
+      )
+        block("Provide the loss detail or an explicit statement of no losses.");
       const age = tools.age(r.issued);
       if (r.years < 5) block("Request at least five years of claims history.");
       if (!Number.isFinite(age) || age < 0 || age > 90)

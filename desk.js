@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id),
       .replaceAll('"', "&quot;"),
   money = (n) => (n ? "$" + n.toLocaleString("en-US") : "Missing"),
   now = () => new Date().toISOString(),
-  key = "tf-desk-1",
+  key = "tf-desk-v2",
   roles = ["Assistant", "Underwriter", "Senior", "CUO"];
 let role = "Underwriter",
   tab = "Review",
@@ -36,7 +36,7 @@ let cases =
 const current = () => cases[selected],
   run = () =>
     Engine.run(current().docs, role === "Assistant" ? "Underwriter" : role),
-  save = () => localStorage.setItem(key, JSON.stringify(cases));
+  save = () => Cloud.save();
 save();
 const status = (c, r) =>
     c.final ? "Done" : c.route ? "Refer" : r.recommendation,
@@ -63,7 +63,7 @@ function queue() {
       "<b>" +
         esc(r.name || "Unnamed applicant") +
         "</b><span class=spread><small>" +
-        c.id +
+        esc(c.id) +
         " · " +
         money(r.tiv) +
         "</small>" +
@@ -75,7 +75,9 @@ function queue() {
   });
   $("queue").innerHTML = html || "<p>No matches</p>";
 }
+let executive = false;
 function pick(i) {
+  executive = false;
   selected = i;
   tab = "Review";
   render();
@@ -89,7 +91,7 @@ function render() {
     open = cases.filter((x) => !x.final),
     needs = open.filter((x) => Engine.run(x.docs).issues.length).length;
   $("app").innerHTML =
-    '<header><div class=row><strong class=logo>Tarnfield</strong><small>COMMERCIAL INSURANCE</small></div><div class=row><small>Demo role</small><select aria-label="Demo role" onchange="role=this.value;render()">' +
+    '<header><div class=row><strong class=logo>Tarnfield</strong><button class="top" onclick="pick(selected)">Submissions</button><button class="top" onclick="executive=true;render()">Executive dashboard</button><button class="top" onclick="quality()">Safety checks</button></div><div class=row><button class="top" id="account" onclick="Cloud.open()">Sign in</button><small>Demo role</small><select aria-label="Demo role" onchange="role=this.value;render()">' +
     roles
       .map(
         (x) =>
@@ -102,7 +104,8 @@ function render() {
     needs +
     " need clarification · Same-day response target</span></div><div class=row>" +
     button("Appetite guide", "guide()") +
-    button("+ New submission", "editDocs(true)", "primary") +
+    button("Paste text", "editDocs(true)") +
+    button("Import PDF / Excel", "importFiles()", "primary") +
     '</div></div><div class=grid><aside><div><input placeholder="Find insured or file ID" aria-label="Search" value="' +
     esc(query) +
     '" oninput="query=this.value;queue()"><select style="margin-top:10px;width:100%" aria-label="Filter queue" onchange="filter=this.value;queue()">' +
@@ -113,7 +116,7 @@ function render() {
       )
       .join("") +
     '</select></div><div id=queue style="padding:0"></div></aside><article><div class=eyebrow>' +
-    c.id +
+    esc(c.id) +
     " / Received " +
     new Date(c.received).toLocaleString() +
     "</div><div class=spread><h2>" +
@@ -128,14 +131,28 @@ function render() {
         button(x, "switchTab(" + i + ")", x === tab ? "active" : ""),
       )
       .join("") +
-    "</nav><div id=panel></div></article></div><footer class=spread><small>Sandbox · Synthetic data only · Saved in this browser · No external writes</small>" +
-    button("Reset demo", "resetDemo()") +
+    "</nav><div id=panel></div></article></div><footer class=spread><small>Synthetic data only · No external policy or email writes</small>" +
+    (Cloud.active
+      ? button("Cloud history", "Cloud.open()")
+      : button("Reset demo", "resetDemo()")) +
     "</footer></main>";
+  Cloud.tag();
+  if (!Cloud.active && Cloud.state === "Local demo")
+    $("account").textContent = "Sign in / Create workspace";
+  if (executive) {
+    Dashboard.mount(document.querySelector("main"), cases, (i) => {
+      filter = "All";
+      query = "";
+      pick(i);
+    });
+    return;
+  }
   queue();
   let p = $("panel");
   if (tab === "Documents") {
     p.innerHTML =
       (!c.final ? button("Add corrected documents", "editDocs(false)") : "") +
+      sourceList(c) +
       Object.entries(c.docs)
         .map(
           ([k, v]) =>
@@ -169,13 +186,14 @@ function render() {
     p.innerHTML =
       "<h3>Processing trace · TF-1.0</h3>" +
       list(r.trace) +
-      "<hr><h3>Optional local AI second read</h3><p id=note></p>" +
-      button("Run local model", "second(this)") +
+      "<hr><h3>Three-agent review</h3><p id=note></p>" +
+      button("Run AI team", "second(this)", "primary") +
       "<div id=answer></div>";
-    Reader.status().then((x) => {
+    Agents.status().then((x) => {
       if ($("note")) $("note").textContent = x;
     });
-    $("answer").textContent = c.ai || "";
+    $("answer").innerHTML = Agents.html(c.ai);
+    if (inFlight.has(c)) $("answer").textContent = inFlight.get(c);
     return;
   }
   let next = c.final
@@ -187,7 +205,7 @@ function render() {
     '<div class="banner ' +
     s +
     '"><h3>' +
-    next +
+    esc(next) +
     "</h3>" +
     (c.final || locked
       ? esc(c.why)
@@ -203,7 +221,9 @@ function render() {
           "<section><small>" + k + "</small><b>" + v + "</b></section>",
       )
       .join("") +
-    "</div><div class=spread><h3>Source evidence</h3><small>Expand to verify each figure</small></div>" +
+    "</div>" +
+    agentBar(c) +
+    "<div class=spread><h3>Source evidence</h3><small>Expand to verify each figure</small></div>" +
     r.evidence
       .map(
         (e) =>
@@ -213,20 +233,21 @@ function render() {
           esc(e.value) +
           "</b> <small>" +
           esc(e.source) +
+          citeFile(c, e) +
           "</small></summary>" +
           pre(e.line) +
           "</details>",
       )
       .join("") +
-    "<footer class=spread><small>" +
+    '<footer class="spread actionstrip"><small>' +
     (c.policy
-      ? "Policy intake " + c.policy.id
+      ? "Policy intake " + esc(c.policy.id)
       : hold
         ? "Policy creation blocked"
         : c.final
           ? "Closed"
           : locked
-            ? "Switch to " + c.route
+            ? "Switch to " + esc(c.route)
             : "Human review required") +
     "</small><div class=row>" +
     (!c.final && !locked
@@ -239,8 +260,13 @@ function render() {
             : "")
       : button("View audit", "switchTab(3)")) +
     "</div></footer>" +
-    (c.final || locked
+    (c.final || c.route
       ? "<br>" + button("Preview broker response", "follow()")
+      : "") +
+    (c.respondedAt
+      ? " <small>First reply logged · " +
+        new Date(c.respondedAt).toLocaleString() +
+        "</small>"
       : "");
 }
 function switchTab(i) {
@@ -257,6 +283,10 @@ function show(title, body) {
     body +
     '<p id=error role=alert style="color:#a32f18"></p>';
   $("modal").showModal();
+  if ($("person") && Cloud.active) {
+    $("person").value = Cloud.name;
+    $("person").readOnly = true;
+  }
 }
 function closeBox() {
   $("modal").close();
@@ -300,13 +330,14 @@ function ingest(fresh) {
   );
   if (fresh) {
     cases.unshift(make(docs, cases.length));
+    cases[0].received = Date.now();
     selected = 0;
     query = "";
     filter = "All";
   } else {
     let c = current();
     if (c.final) return;
-    Object.assign(c, { docs, policy: null, ai: null });
+    Object.assign(c, { docs, policy: null, ai: null, sources: [] });
     record(c, "Reprocessed new evidence", {
       docs,
       result: run(),
@@ -314,6 +345,7 @@ function ingest(fresh) {
     });
   }
   done();
+  autoReview();
 }
 function follow() {
   let c = current(),
@@ -354,7 +386,14 @@ function follow() {
                   .join("\n")) +
         "\n\nTarnfield Underwriting",
     ) +
-      "<small>Draft only. No email is sent.</small>" +
+      (c.ai?.broker && !c.final && !c.route
+        ? "<p><b>AI suggestion</b> " + esc(c.ai.broker) + "</p>"
+        : "") +
+      "<p>Simulation only. No email is sent. Log a reply only after human review.</p>" +
+      (!c.respondedAt
+        ? button("Log simulated first reply", "reply()", "primary")
+        : "<small>Response already logged</small>") +
+      " " +
       (!c.final && !c.route
         ? button("Log request preparation", "logRequest()")
         : ""),
@@ -499,31 +538,169 @@ function download() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-async function second(b) {
-  let c = current(),
-    a = $("answer"),
-    r = run();
-  b.disabled = true;
-  try {
-    c.ai = await Reader.review(c.docs, r, (v) => (a.textContent = v));
-    a.textContent = c.ai;
-    record(
-      c,
-      "Advisory AI review",
-      { text: c.ai, docs: c.docs },
-      "Local model",
-    );
-    save();
-  } catch (e) {
-    a.textContent = "Local model unavailable. " + e.message;
-  } finally {
-    b.disabled = false;
-  }
-}
 function resetDemo() {
+  if (Cloud.active) return;
   if (confirm("Remove local edits and restore the six examples?")) {
     localStorage.removeItem(key);
     location.reload();
   }
 }
+function quality() {
+  let rows = Evaluation.checks(),
+    passed = rows.filter((x) => x.ok).length;
+  show(
+    "Safety checks · " + passed + " / " + rows.length,
+    "<p>Live rule checks on synthetic packets. These test the controls around AI, not model accuracy. Expand any result to inspect the reason.</p>" +
+      rows
+        .map(
+          (x) =>
+            "<details><summary><b>" +
+            (x.ok ? "Pass" : "Fail") +
+            "</b> · " +
+            esc(x.label) +
+            " · " +
+            esc(x.actual) +
+            "</summary>Expected " +
+            x.want +
+            pre(x.reason) +
+            "</details>",
+        )
+        .join("") +
+      "<p>Release gate: zero unsafe clearances. Underwriting and compliance review policy changes together.</p>",
+  );
+}
+const inFlight = new Map();
+function reply() {
+  const c = current();
+  if (c.respondedAt) return;
+  c.respondedAt = now();
+  record(
+    c,
+    "First broker response simulated",
+    { text: $("modal").querySelector("pre").textContent },
+    (Cloud.name || "Demo") + " / " + role,
+  );
+  done();
+}
+function sourceList(c) {
+  return (c.sources || [])
+    .map(
+      (x) =>
+        "<details><summary>" +
+        esc(x.file) +
+        " · " +
+        esc(
+          x.page
+            ? "page " + x.page
+            : x.row
+              ? x.sheet + " row " + x.row
+              : x.field,
+        ) +
+        "</summary>" +
+        pre(x.raw) +
+        "</details>",
+    )
+    .join("");
+}
+function citeFile(c, e) {
+  let x = c.sources?.find((a) => a.line === e.line);
+  return x
+    ? " · " +
+        esc(x.file) +
+        (x.page ? " p." + esc(x.page) : x.row ? " row " + esc(x.row) : "")
+    : "";
+}
+function importFiles() {
+  Intake.open(({ docs, sources }) => {
+    let c = make(docs, cases.length);
+    c.received = Date.now();
+    c.sources = sources;
+    c.log[0].sources = sources;
+    cases.unshift(c);
+    query = "";
+    filter = "All";
+    pick(0);
+    save();
+    autoReview();
+  });
+}
+function agentBar(c) {
+  return (
+    "<div class=agentbar><div><b>" +
+    (inFlight.has(c)
+      ? "AI review in progress"
+      : c.ai?.ok
+        ? "Three agents reviewed this file"
+        : c.ai
+          ? "Check manual fallback"
+          : "AI review available") +
+    "</b><small id=progress>" +
+    esc(
+      inFlight.get(c) ||
+        c.ai?.summary ||
+        "Read evidence, verify a concern and draft a broker question locally.",
+    ) +
+    "</small></div>" +
+    button(
+      c.ai || inFlight.has(c) ? "Inspect run" : "Run AI team",
+      c.ai || inFlight.has(c) ? "switchTab(2)" : "askAI()",
+    ) +
+    "</div>"
+  );
+}
+function askAI() {
+  if (localStorage.getItem("tf-ai")) {
+    switchTab(2);
+    second();
+    return;
+  }
+  show(
+    "Run the AI team",
+    "<p id=aiInfo>Checking local model…</p><p>After enabling, new imports and corrections run automatically on this device. No policy decision or email is automated.</p>" +
+      button("Enable and run", "enableAI()", "primary"),
+  );
+  Agents.status().then((t) => {
+    if ($("aiInfo")) $("aiInfo").textContent = t;
+  });
+}
+function enableAI() {
+  localStorage.setItem("tf-ai", "yes");
+  closeBox();
+  switchTab(2);
+  second();
+}
+function autoReview() {
+  if (localStorage.getItem("tf-ai")) second();
+}
+async function second(b) {
+  const c = current(),
+    docs = c.docs,
+    r = run();
+  if (inFlight.has(c)) return;
+  localStorage.setItem("tf-ai", "yes");
+  if (b) b.disabled = true;
+  const report = (t) => {
+    inFlight.set(c, t);
+    if (c === current() && !executive) {
+      const x = $("answer") || $("progress");
+      if (x) x.textContent = t;
+    }
+  };
+  report("Starting local agents…");
+  try {
+    const ai = await Agents.run(docs, r, report);
+    if (c.docs !== docs || !cases.includes(c)) return;
+    c.ai = ai;
+    record(c, "Coordinated AI review", { ai, docs }, ai.model);
+    save();
+  } catch (e) {
+    report("Model unavailable: " + e.message);
+    return;
+  } finally {
+    inFlight.delete(c);
+    if (b) b.disabled = false;
+  }
+  if (c === current() && !executive) render();
+}
 render();
+Cloud.start();
